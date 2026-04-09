@@ -2,6 +2,8 @@ using UnityEngine;
 
 public class DialogueTrigger : MonoBehaviour
 {
+    // Inspector上でこのNPCに話しかけた際にどのゲーム状態にするかを決める。
+    [SerializeField] private GameState interactionState = GameState.Dialogue;
     // Inspector上でInkファイルを読み込み
     [Header("このNPCが話すInkファイル(JSON)")]
     [SerializeField] private TextAsset inkJsonAsset;
@@ -15,11 +17,10 @@ public class DialogueTrigger : MonoBehaviour
         // ObjectからAnimatorを確保
         anim = GetComponent<Animator>();   
     }
-
-    // Update is called once per frame
-    void Update()
+    public GameState GetInteractionState()
     {
-        
+        // Inspectorで実際に指定したゲーム状態を返す
+        return interactionState;
     }
 
     // プレイヤーの位置を確認して、プレイヤーの方向へ向く

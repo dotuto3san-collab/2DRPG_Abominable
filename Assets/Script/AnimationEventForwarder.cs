@@ -2,23 +2,12 @@ using UnityEngine;
 
 public class AnimationEventForwarder : MonoBehaviour
 {
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        
-    }
-
     public void OnPanelOpenComplete()
     {
-        // シングルトン経由でInkManagerの関数を叩く
+        // InkManagerのInstanceがあるなら
         if(InkManager.Instance != null)
         {
+            // 会話ウィンドウが開いたフラグを立てる関数を実行
             InkManager.Instance.OnPanelOpenComplete();
         }
     }

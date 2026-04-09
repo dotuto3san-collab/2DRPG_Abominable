@@ -19,19 +19,6 @@ public class ScenePortal : MonoBehaviour
     private float delayBeforeTime = 0.3f;
     // フェードイン演出の時間を設定
     private float delayAfterTime = 0.3f;
-    
-
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        
-    }
 
     // ワープの準備を開始
     private void OnTriggerEnter2D(Collider2D other)

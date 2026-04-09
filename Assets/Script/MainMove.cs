@@ -19,14 +19,8 @@ public class MainMove : MonoBehaviour
     // 現在、一マス間を移動中かどうかを判定
     private bool isMoving; 
     // プレイヤーの入力を制限する
-    public bool isInputLocked; 
-
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-
-    }
-
+    public bool isInputLocked;
+    // Update is called once per frame
     void Update()
     {
         // 移動中の場合や入力ロックが入ってる場合は無視

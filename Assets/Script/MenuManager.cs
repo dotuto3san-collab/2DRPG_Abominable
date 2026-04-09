@@ -2,13 +2,23 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
+public enum MenuState
+{
+    Main,
+    Item,
+    Status
+}
 public class MenuManager : MonoBehaviour
 {
     public static MenuManager Instance {  get; private set; }
 
+    public MenuState CurrentMenuState {get; private set;}
+
     [Header ("UI設定")]
     // 開くメニューをInspectorにて参照
     [SerializeField] private GameObject menuPanel;
+    [SerializeField] private GameObject itemListPanel;
+    [SerializeField] private GameObject statusPanel;
     // メニューを開いた際に最初に選択されるボタンをInspectorにて参照
     [SerializeField] private GameObject firstSelectedButton;
 
@@ -23,20 +33,13 @@ public class MenuManager : MonoBehaviour
     // メニューを開いているかどうかをチェック  
     private bool isMenuOpen = false;
 
-    private void Awake()
+    void Awake()
     {
         // インスタンスの宣言
         Instance = this;
         // メニュー画面を無効化(gameが始まった時はまだ表示しない)
         if(menuPanel != null ) menuPanel.SetActive( false );
     }
-
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
-
     // Update is called once per frame
     void Update()
     {
@@ -46,14 +49,8 @@ public class MenuManager : MonoBehaviour
         // もしCTRLが押されたら
         if (Input.GetKeyDown(KeyCode.LeftControl) || Input.GetKeyDown(KeyCode.RightControl))
         {
-            
-
-            // かつ、もしメニューが開ける状態なら
-            if (CanOpenMenu())
-            {
-                // メニュー画面を切り替える関数を実行
-                ToggleMenu();
-            }
+            // メニュー画面を切り替える関数を実行
+            ToggleMenu();
         }
         // もしメニュー画面を開いているなら
         if(isMenuOpen)
@@ -69,9 +66,7 @@ public class MenuManager : MonoBehaviour
         if (menuButtonImage == null) return;
 
         // 遷移中かあるいは会話中か確認
-        bool shouldShowDisabled = 
-            GameManager.Instance.IsSceneTransitioning||
-            GameManager.Instance.CurrentState == GameState.Dialogue;
+        bool shouldShowDisabled = !CanOpenMenu();
 
         // もしメニューを開けないタイミングなら
         if (shouldShowDisabled)
@@ -90,19 +85,22 @@ public class MenuManager : MonoBehaviour
     // メニュー画面を開けるかどうかを検査
     private bool CanOpenMenu()
     {
-        // すでに会話中(Dialogue)なら開かせない
-        if (GameManager.Instance.CurrentState == GameState.Dialogue) return false;
-        // 既にイベント中で、かつメニューが開いてないなら開かせない
-        if(GameManager.Instance.CurrentState == GameState.Event && !menuPanel.activeSelf ) return false;
-        // シーン切り替え中ならメニューを開かせない
         if(GameManager.Instance.IsSceneTransitioning) return false;
-        // Trueを返し、メニューが開けると明示する
-        return true;
+
+        return GameManager.Instance.CurrentState == GameState.Exploring
+            || GameManager.Instance.CurrentState == GameState.Menu;
     }
 
     // メニュー画面を開くための関数
     public void ToggleMenu()
     {
+        // 開くときだけはCanOpenMenuをチェックする
+        if( !isMenuOpen && !CanOpenMenu())
+        {
+            // 開けない状態なら、ここで処理を終了
+            return;
+        }
+
         // メニュー画面の状態を反転
         isMenuOpen = !isMenuOpen;
         // 画面が開いているなら閉じる、画面が閉じているなら開く(フラグ状態によって変更)
@@ -113,16 +111,12 @@ public class MenuManager : MonoBehaviour
         {
             // メニューが開いたので状態変更(移動ロック)
             GameManager.Instance.ChangeState(GameState.Menu);
-            // メニューを開いた瞬間にボタンを選択状態にする
-            if(firstSelectedButton != null )
-            {
-                EventSystem.current.SetSelectedGameObject(firstSelectedButton);
-            }
+            SetMenuState(MenuState.Main);
         }
         else
         {
-            // メニューを閉じたので探索状態に戻す
             GameManager.Instance.ChangeState(GameState.Exploring);
+            CloseMenu();
         }
     }
 
@@ -145,6 +139,74 @@ public class MenuManager : MonoBehaviour
         if(EventSystem.current.currentSelectedGameObject == null)
         {
             EventSystem.current.SetSelectedGameObject(firstSelectedButton);
+        }
+    }
+
+    public void OpenItemMenu()
+    {
+        SetMenuState(MenuState.Item);
+    }
+
+    public void CloseItemMenu()
+    {
+        SetMenuState(MenuState.Main);
+
+        if(EventSystem.current != null && firstSelectedButton != null)
+        {
+            EventSystem.current.SetSelectedGameObject(null);
+            EventSystem.current.SetSelectedGameObject(firstSelectedButton);
+        }
+    }
+
+    public void CloseMenu()
+    {
+        isMenuOpen = false;
+        menuPanel.SetActive( false );
+
+        GameManager.Instance.ChangeState(GameState.Exploring );
+
+        if(EventSystem.current != null)
+        {
+            EventSystem.current.SetSelectedGameObject(null);
+        }
+    }
+
+    public void SetMenuState(MenuState state)
+    {
+        CurrentMenuState = state;
+
+        if(itemListPanel != null) itemListPanel.SetActive(false);
+        if(statusPanel != null) statusPanel.SetActive(false);
+
+        switch (state)
+        {
+            case MenuState.Main:
+                if(EventSystem.current != null && firstSelectedButton != null)
+                {
+                    EventSystem.current.SetSelectedGameObject(null);
+                    EventSystem.current.SetSelectedGameObject(firstSelectedButton);
+                }
+                break;
+
+            case MenuState.Item:
+                if(itemListPanel != null) itemListPanel.SetActive(true);
+                break;
+
+            case MenuState.Status:
+                if (statusPanel != null) statusPanel.SetActive(true);
+                break;
+        }
+    }
+
+    public void OnClickSave()
+    {
+        if(SaveManager.Instance != null)
+        {
+            SaveManager.Instance.OnClickSave();
+        }
+        else
+        {
+            Debug.LogError("SaveManager Instance not found");
         }
     }
 }

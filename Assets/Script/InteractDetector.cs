@@ -7,52 +7,21 @@ public class InteractDetector : MonoBehaviour
 {
     // 調べることが出来るもの(NPCや宝箱など)をまとめるためのリスト
     private List<GameObject> currentTargets = new List<GameObject>();
+    
+    private MainMove player;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
         // MainMoveがついているObjectを探索、playerと命名
-        MainMove player = UnityEngine.Object.FindFirstObjectByType<MainMove>();
-
-        // ZキーorEnterが押されたら、リストの先頭にあるものを調べる
-        if (Input.GetKeyDown(KeyCode.Z) || Input.GetKeyDown(KeyCode.Return))
+        player = UnityEngine.Object.FindFirstObjectByType<MainMove>();
+    }
+    public void OnInteract()
+    {
+        if (currentTargets.Count > 0)
         {
-            // プレイヤーの操作がロックされている場合
-            if (player.isInputLocked)
-            {
-                // 現在選択中のボタンを取得
-                GameObject selected = EventSystem.current.currentSelectedGameObject;
-                if (selected != null)
-                {
-                    // 選んでいるものがボタンか確認
-                    if(selected != null && selected.GetComponent<Button>() != null)
-                    {
-                        // ボタンが出ている状態でZキーを押して選択した場合はプログラムで実行
-                        if (Input.GetKeyDown(KeyCode.Z))
-                        {
-                            selected.GetComponent<Button>().onClick.Invoke();
-                        }
-                        // Enterの場合はUnity側で処理
-                        return;
-                    }
-                }
-                Debug.Log("会話信号をInkManagerに送信");
-                // 会話中ならInkManagerに信号を送る
-                InkManager.Instance.OnSubmit();
-            }
-            // アクションボックス内に1個以上調べられるものがあるか確認
-            else if(currentTargets.Count > 0)
-            {
-                Debug.Log("調査開始:{currentTargets[0]}");
-                // リストの先頭をInteract
-                Interact(currentTargets[0]);
-            }
+            // リストの先頭をInteract
+            Interact(currentTargets[0]);
         }
     }
 
@@ -72,27 +41,20 @@ public class InteractDetector : MonoBehaviour
             if(json != null)
             {
                 Debug.Log(npc.GetNPCName() + "会話を開始します");
+
+                InkManager.Instance.SetShopNPC(npc.GetComponent<ShopNPC>());
                 //InkManagerに会話を始めさせる
                 InkManager.Instance.StartStory(json);
 
-                // ここでプレイヤーの入力ロックをする
-                MainMove player = UnityEngine.Object.FindFirstObjectByType<MainMove>();
-                if (player != null)
-                {
-                    // GameManagerで会話モードに変更
-                    GameManager.Instance.ChangeState(GameState.Dialogue);
-                }
+                // GameManagerで会話モードに変更
+                GameManager.Instance.ChangeState(npc.GetInteractionState());
             }
         }
-        Debug.Log(obj.name + "を調べた!");
     }
 
     // アクションボックスにオブジェクトが入った時
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        // 何かに触れたら名前を表示
-        Debug.Log("何かに触れた！相手は: " + collision.gameObject.name);
-
         // もし初めて話しかける場合
         if (!currentTargets.Contains(collision.gameObject))
         {
